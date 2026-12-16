@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATS Resume Builder</title>
+<meta name="claude:search" content="A resume workbench: upload a PDF resume, and Claude rewrites it into a clean, ATS-friendly structure with standard headings, strong action-verb bullets and keyword coverage against an optional job description. Each job has an Expand button that drafts more bullets from your notes. Edit everything inline, then copy or download plain text. Also called resume optimizer or CV enhancer.">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#e2e0da;--acc:#c15f3c;--acc2:#2f6f5e;--warn:#b7791f;--bad:#b03a2e;--ok:#2f6f5e}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1b19;--card:#262624;--ink:#ecebe6;--mute:#9b9a93;--line:#3a3a36;--acc:#e08a67;--acc2:#6fb7a1;--warn:#e0b25a;--bad:#e5786c;--ok:#6fb7a1}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:20px 24px 8px;max-width:1280px;margin:auto}
+h1{font:600 24px/1.2 Georgia,serif;margin:0}
+header p{margin:4px 0 0;color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:20px;max-width:1280px;margin:auto;padding:12px 24px 48px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 10px;font-weight:600}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:20px;text-align:center;color:var(--mute);cursor:pointer}
+.drop.over{border-color:var(--acc);color:var(--ink)}
+textarea,input[type=text],select{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea{resize:vertical;min-height:60px}
+textarea:focus,input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.small{padding:3px 8px;font-size:13px}
+button.ghost{border-color:transparent;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:0}
+.status{font-size:13px;color:var(--mute);margin-top:8px;min-height:18px}
+.status.err{color:var(--bad)}
+.score{display:flex;align-items:center;gap:14px}
+.ring{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:20px;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0)}
+.ring span{background:var(--card);width:50px;height:50px;border-radius:50%;display:grid;place-items:center}
+ul.issues{list-style:none;margin:10px 0 0;padding:0}
+ul.issues li{padding:6px 0 6px 20px;position:relative;border-top:1px solid var(--line);font-size:14px}
+ul.issues li::before{content:"";position:absolute;left:2px;top:13px;width:9px;height:9px;border-radius:50%;background:var(--c,var(--mute))}
+li.high{--c:var(--bad)}li.med{--c:var(--warn)}li.low{--c:var(--acc2)}li.pass{--c:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.chip{font-size:12.5px;padding:2px 8px;border-radius:99px;border:1px solid var(--line)}
+.chip.hit{background:color-mix(in srgb,var(--ok) 18%,transparent);border-color:var(--ok)}
+.chip.miss{background:color-mix(in srgb,var(--bad) 12%,transparent);border-color:var(--bad);cursor:pointer}
+.sec{margin-bottom:22px}
+.sec>h3{font:600 13px/1 system-ui;letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid var(--ink);padding-bottom:6px;margin:0 0 10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+label.f{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
+.job{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.bul{display:flex;gap:6px;margin-top:6px;align-items:flex-start}
+.bul textarea{min-height:44px}
+.bul button{flex:none}
+.sug{border:1px dashed var(--acc);border-radius:8px;padding:10px;margin-top:10px;background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.sug .bul{align-items:center}
+.sug p.q{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.hint{font-size:13px;color:var(--mute)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>ATS Resume Builder</h1>
+  <p>Upload your PDF resume. Claude restructures it for applicant tracking systems, and you can expand any job with more detail.</p>
+</header>
+<main>
+<aside>
+  <div class="card">
+    <h2>1 · Your resume</h2>
+    <div class="drop" id="drop">Drop a PDF here or click to choose<input id="file" type="file" accept="application/pdf,.pdf" class="hidden"></div>
+    <div class="status" id="fileStatus"></div>
+    <details style="margin-top:8px"><summary class="hint" style="cursor:pointer">Or paste resume text (scanned PDF, no text found)</summary>
+      <textarea id="pasted" rows="6" placeholder="Paste resume text here"></textarea>
+    </details>
+  </div>
+  <div class="card">
+    <h2>2 · Target job (optional)</h2>
+    <textarea id="jd" rows="5" placeholder="Paste a job description to tailor keywords. Leave empty for a general ATS cleanup."></textarea>
+    <div class="row" style="margin-top:10px"><button class="primary grow" id="enhance" disabled>Enhance for ATS</button></div>
+    <div class="status" id="enhStatus"></div>
+  </div>
+  <div class="card" id="atsCard">
+    <h2>ATS check</h2>
+    <div id="atsBody" class="hint">Run “Enhance for ATS” to see a score, issues and keyword coverage.</div>
+  </div>
+</aside>
+<section>
+  <div class="card" id="editor"><div class="hint">Your enhanced resume appears here. Everything is editable.</div></div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const uid = () => Math.random().toString(36).slice(2, 9);
+let S = { rawText: "", fileName: "", jd: "", pasted: "", resume: null, ats: null, jdKeywords: [], sugg: {}, busy: {} };
+let sample = null;
+
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null) e[k] = v;
+  }
+  for (const k of [].concat(...kids)) if (k != null) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e;
+}
+function setStatus(id, msg, err) { const n = $(id); n.textContent = ""; if (msg && msg.spin) n.append(el("span", { class: "spin" })); n.append(msg && msg.t ? msg.t : (msg || "")); n.className = "status" + (err ? " err" : ""); }
+
+/* ---------- PDF ---------- */
+async function extractPdf(file) {
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  let out = "";
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const tc = await (await pdf.getPage(p)).getTextContent();
+    let lastY = null, line = "";
+    for (const it of tc.items) {
+      const y = it.transform ? Math.round(it.transform[5]) : lastY;
+      if (lastY !== null && Math.abs(y - lastY) > 3) { out += line.trimEnd() + "\n"; line = ""; }
+      line += it.str + (it.hasEOL ? "\n" : "");
+      if (it.hasEOL) { out += line; line = ""; }
+      lastY = y;
+    }
+    out += line.trimEnd() + "\n\n";
+  }
+  return out.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+async function handleFile(f) {
+  if (!f) return;
+  setStatus("fileStatus", { spin: 1, t: "Reading " + f.name + "…" });
+  try {
+    if (typeof pdfjsLib === "undefined") throw new Error("PDF reader failed to load.");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const t = await extractPdf(f);
+    if (t.length < 80) throw new Error("Almost no text found. It may be a scanned image: paste the text below instead.");
+    S.rawText = t; S.fileName = f.name;
+    setStatus("fileStatus", f.name + " · " + t.split(/\s+/).length + " words read");
+    refreshEnhanceBtn();
+  } catch (e) { setStatus("fileStatus", e.message || String(e), true); }
+}
+$("drop").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", e => handleFile(e.target.files[0]));
+["dragover", "dragenter"].forEach(n => $("drop").addEventListener(n, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave", "drop"].forEach(n => $("drop").addEventListener(n, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", e => handleFile(e.dataTransfer.files[0]));
+$("pasted").addEventListener("input", () => { S.pasted = $("pasted").value; refreshEnhanceBtn(); });
+$("jd").addEventListener("input", () => { S.jd = $("jd").value; });
+function refreshEnhanceBtn() { $("enhance").disabled = !(S.rawText || S.pasted.trim().length > 80) || !sample; }
+
+/* ---------- Claude ---------- */
+const SCHEMA = `{
+ "resume": {
+  "contact": {"name":"","email":"","phone":"","location":"","links":["plain URLs such as linkedin.com/in/x"]},
+  "summary": "2-4 line professional summary",
+  "skills": [{"category":"e.g. Languages","items":"comma separated"}],
+  "experience": [{"title":"","company":"","location":"","start":"Mon YYYY","end":"Mon YYYY or Present","bullets":["..."]}],
+  "education": [{"degree":"","school":"","date":"","details":""}],
+  "certifications": ["..."],
+  "extra": ["projects, awards, publications, languages as one line each"]
+ },
+ "ats": {"score":0-100,"summary":"one sentence","issues":[{"severity":"high|med|low|pass","text":"..."}]},
+ "jdKeywords": ["important skills/terms from the job description, [] if none"]
+}`;
+const RULES = `ATS rules: standard headings only; reverse-chronological; single-column plain text; consistent "Mon YYYY" dates; start every bullet with a strong past-tense action verb (present tense for the current role); one idea per bullet; spell out acronyms once next to the abbreviation; no first-person pronouns, tables, icons or ratings. Mirror job-description terminology only where the candidate's real experience supports it.
+HARD RULE: never invent employers, titles, dates, tools, degrees or numbers. Keep every fact present in the source. If a metric would strengthen a bullet but is missing, do not guess it; mention it as an issue instead.`;
+
+async function ask(prompt) {
+  return await sample.json(prompt, { modelTier: "default", cache: false });
+}
+async function runEnhance() {
+  if (!sample) return;
+  const src = S.rawText || S.pasted;
+  $("enhance").disabled = true;
+  setStatus("enhStatus", { spin: 1, t: "Claude is restructuring your resume… (about 20-40 s)" });
+  try {
+    const out = await ask(`You are an expert resume writer and ATS specialist. Parse the resume text below and return an enhanced version.
+${RULES}
+${S.jd.trim() ? "Target job description:\n\"\"\"\n" + S.jd.trim() + "\n\"\"\"\n" : "No job description given: do a general ATS cleanup."}
+Score the ORIGINAL resume's ATS-readiness (parsing risk, headings, keyword density, bullet quality, dates, quantification) in ats.score and list 4-8 concrete issues you fixed or that the user must fix (e.g. missing metrics to add).
+Return ONLY JSON in this shape:
+${SCHEMA}
+
+Resume text:
+"""
+${src.slice(0, 24000)}
+"""`);
+    S.resume = normalize(out.resume);
+    S.ats = out.ats; S.jdKeywords = Array.isArray(out.jdKeywords) ? out.jdKeywords : [];
+    S.sugg = {};
+    renderAll();
+    setStatus("enhStatus", "Done. Review and edit the result on the right.");
+  } catch (e) { setStatus("enhStatus", errMsg(e), true); }
+  refreshEnhanceBtn();
+}
+async function runRecheck() {
+  setStatus("atsStatus", { spin: 1, t: "Re-checking…" });
+  try {
+    const out = await ask(`You are an ATS specialist. Evaluate this resume (JSON) as it stands now. ${S.jd.trim() ? "Target job description:\n\"\"\"\n" + S.jd.trim() + "\n\"\"\"\n" : ""}
+Return ONLY JSON: {"ats":{"score":0-100,"summary":"","issues":[{"severity":"high|med|low|pass","text":""}]},"jdKeywords":["important terms from the job description, [] if none"]}
+Resume:
+${JSON.stringify(S.resume)}`);
+    S.ats = out.ats; S.jdKeywords = Array.isArray(out.jdKeywords) ? out.jdKeywords : S.jdKeywords;
+    renderAts();
+  } catch (e) { setStatus("atsStatus", errMsg(e), true); }
+}
+async function expandJob(job, notes, count, rewrite) {
+  S.busy[job.id] = true; renderJobs();
+  try {
+    const out = await ask(`You are an expert resume writer. Expand this job entry with additional, strong bullet points.
+${RULES}
+Use ONLY facts from (a) the existing bullets, (b) the user's notes below, and (c) what is clearly implied by the title and company. Do not state numbers the user did not give; instead, add a short question in "questions" asking for the missing metric.
+${S.jd.trim() ? "Target job description (use its vocabulary where truthful):\n" + S.jd.trim().slice(0, 4000) + "\n" : ""}
+Job: ${job.title} at ${job.company} (${job.start} – ${job.end})
+Existing bullets:
+${job.bullets.map(b => "- " + b).join("\n") || "(none)"}
+User notes (extra detail on what they really did):
+${notes || "(none)"}
+Write ${count} NEW bullets (each 1-2 lines, action verb first, covering scope, tools, impact) that do not repeat existing bullets.${rewrite ? " Also return \"rewrites\": for each existing bullet an improved, more detailed version in the same order." : ""}
+Return ONLY JSON: {"bullets":["..."],${rewrite ? '"rewrites":["..."],' : ""}"questions":["metric or detail that would make this stronger"]}`);
+    S.sugg[job.id] = { bullets: (out.bullets || []).map(String), rewrites: (out.rewrites || []).map(String), questions: (out.questions || []).map(String) };
+  } catch (e) { S.sugg[job.id] = { error: errMsg(e), bullets: [], rewrites: [], questions: [] }; }
+  S.busy[job.id] = false; renderJobs();
+}
+function errMsg(e) {
+  if (e && e.code === "not_granted") return "Permission to use Claude was not granted.";
+  if (e && e.code === "rate_limited") return "Rate limited. Wait a moment and try again.";
+  return (e && e.message) || String(e);
+}
+function normalize(r) {
+  r = r || {};
+  r.contact = Object.assign({ name: "", email: "", phone: "", location: "", links: [] }, r.contact);
+  r.contact.links = (r.contact.links || []).map(String);
+  r.summary = r.summary || "";
+  r.skills = (r.skills || []).map(s => ({ category: s.category || "", items: Array.isArray(s.items) ? s.items.join(", ") : s.items || "" }));
+  r.experience = (r.experience || []).map(j => ({ id: uid(), title: j.title || "", company: j.company || "", location: j.location || "", start: j.start || "", end: j.end || "", bullets: (j.bullets || []).map(String) }));
+  r.education = (r.education || []).map(e => ({ degree: e.degree || "", school: e.school || "", date: e.date || "", details: e.details || "" }));
+  r.certifications = (r.certifications || []).map(String);
+  r.extra = (r.extra || []).map(String);
+  return r;
+}
+
+/* ---------- Export ---------- */
+function toText() {
+  const r = S.resume; if (!r) return "";
+  const c = r.contact, L = [];
+  L.push(c.name.toUpperCase());
+  L.push([c.location, c.phone, c.email, ...c.links].filter(Boolean).join(" | "));
+  if (r.summary) L.push("", "PROFESSIONAL SUMMARY", r.summary);
+  if (r.skills.length) { L.push("", "SKILLS"); r.skills.forEach(s => L.push(s.category ? s.category + ": " + s.items : s.items)); }
+  if (r.experience.length) {
+    L.push("", "PROFESSIONAL EXPERIENCE");
+    r.experience.forEach(j => {
+      L.push("", j.title + (j.company ? " | " + j.company : "") + (j.location ? " | " + j.location : ""), [j.start, j.end].filter(Boolean).join(" - "));
+      j.bullets.filter(b => b.trim()).forEach(b => L.push("- " + b.trim()));
+    });
+  }
+  if (r.education.length) { L.push("", "EDUCATION"); r.education.forEach(e => L.push([e.degree, e.school, e.date].filter(Boolean).join(" | ") + (e.details ? "\n" + e.details : ""))); }
+  if (r.certifications.length) { L.push("", "CERTIFICATIONS"); r.certifications.forEach(x => L.push("- " + x)); }
+  if (r.extra.length) { L.push("", "ADDITIONAL INFORMATION"); r.extra.forEach(x => L.push("- " + x)); }
+  return L.join("\n");
+}
+async function copyText(btn) {
+  try { await navigator.clipboard.writeText(toText()); btn.textContent = "Copied ✓"; }
+  catch { btn.textContent = "Copy blocked: select text in the box below"; showRaw(); }
+  setTimeout(() => btn.textContent = "Copy text", 2000);
+}
+async function download(btn) {
+  const dl = await claude.use("downloads").catch(() => null);
+  const name = ((S.resume.contact.name || "resume").replace(/[^\w]+/g, "_")) + "_ATS.txt";
+  if (!dl) { showRaw(); return; }
+  try { await dl.save({ filename: name, data: new Blob([toText()], { type: "text/plain" }) }); } catch { /* declined */ }
+}
+function showRaw() { const t = $("raw"); if (t) { t.classList.remove("hidden"); t.value = toText(); t.select(); } }
+
+/* ---------- Local checks ---------- */
+function resumeBlob() { return toText().toLowerCase(); }
+function kwHit(k, blob) { return blob.includes(String(k).toLowerCase()); }
+
+/* ---------- Render ---------- */
+function renderAll() { renderAts(); renderEditor(); }
+function renderAts() {
+  const b = $("atsBody"); b.textContent = "";
+  if (!S.ats) { b.textContent = "Run “Enhance for ATS” to see a score, issues and keyword coverage."; b.className = "hint"; return; }
+  b.className = "";
+  const sc = Math.max(0, Math.min(100, Math.round(+S.ats.score || 0)));
+  const col = sc >= 80 ? "var(--ok)" : sc >= 60 ? "var(--warn)" : "var(--bad)";
+  const ring = el("div", { class: "ring" }, el("span", {}, String(sc)));
+  ring.style.setProperty("--p", sc); ring.style.setProperty("--c", col);
+  b.append(el("div", { class: "score" }, ring, el("div", {}, el("strong", {}, "Estimated ATS score"), el("div", { class: "hint" }, S.ats.summary || "Claude's estimate, not a real ATS result."))));
+  const ul = el("ul", { class: "issues" });
+  (S.ats.issues || []).forEach(i => ul.append(el("li", { class: ["high", "med", "low", "pass"].includes(i.severity) ? i.severity : "low" }, i.text)));
+  b.append(ul);
+  if (S.jdKeywords.length) {
+    const blob = resumeBlob(), hit = S.jdKeywords.filter(k => kwHit(k, blob)), miss = S.jdKeywords.filter(k => !kwHit(k, blob));
+    b.append(el("div", { style: "margin-top:12px" }, el("strong", {}, `Job keywords: ${hit.length}/${S.jdKeywords.length} in your resume`)));
+    const chips = el("div", { class: "chips" });
+    hit.forEach(k => chips.append(el("span", { class: "chip hit" }, "✓ " + k)));
+    miss.forEach(k => chips.append(el("span", { class: "chip miss", title: "Missing: add it to Skills (only if true)", onclick: () => addSkillKeyword(k) }, "+ " + k)));
+    b.append(chips, el("div", { class: "hint", style: "margin-top:6px" }, "Click a missing keyword to add it to Skills, only if you genuinely have it."));
+  }
+  b.append(el("div", { class: "row", style: "margin-top:12px" }, el("button", { class: "small", onclick: runRecheck }, "Re-check current version")), el("div", { class: "status", id: "atsStatus" }));
+}
+function addSkillKeyword(k) {
+  const r = S.resume; if (!r) return;
+  let s = r.skills.find(x => /other|additional|tools/i.test(x.category)) || r.skills[r.skills.length - 1];
+  if (!s) { s = { category: "Additional Skills", items: "" }; r.skills.push(s); }
+  s.items = s.items ? s.items + ", " + k : k;
+  renderEditor(); renderAts();
+}
+function field(label, val, on, multi) {
+  const i = multi ? el("textarea", { value: val, rows: multi }) : el("input", { type: "text", value: val });
+  i.addEventListener("input", () => on(i.value));
+  return el("div", {}, el("label", { class: "f" }, label), i);
+}
+function renderEditor() {
+  const r = S.resume, root = $("editor"); root.textContent = "";
+  if (!r) { root.append(el("div", { class: "hint" }, "Your enhanced resume appears here. Everything is editable.")); return; }
+  root.append(el("div", { class: "row", style: "margin-bottom:16px" },
+    el("h2", { style: "margin:0;flex:1" }, "Enhanced resume"),
+    el("button", { class: "small", onclick: e => copyText(e.target) }, "Copy text"),
+    el("button", { class: "small primary", onclick: e => download(e.target) }, "Download .txt")));
+  root.append(el("textarea", { id: "raw", class: "hidden", rows: 14, style: "margin-bottom:12px", readOnly: true }));
+  const c = r.contact;
+  root.append(sec("Contact", el("div", { class: "grid2" },
+    field("Full name", c.name, v => c.name = v), field("Email", c.email, v => c.email = v),
+    field("Phone", c.phone, v => c.phone = v), field("Location", c.location, v => c.location = v),
+    field("Links (comma separated)", c.links.join(", "), v => c.links = v.split(",").map(x => x.trim()).filter(Boolean)))));
+  root.append(sec("Professional summary", field("", r.summary, v => r.summary = v, 4)));
+  const sk = el("div");
+  r.skills.forEach((s, i) => sk.append(el("div", { class: "bul" },
+    el("input", { type: "text", value: s.category, placeholder: "Category", style: "max-width:160px", oninput: e => s.category = e.target.value }),
+    el("input", { type: "text", value: s.items, placeholder: "skill, skill, skill", oninput: e => s.items = e.target.value }),
+    el("button", { class: "small ghost", title: "Remove", onclick: () => { r.skills.splice(i, 1); renderEditor(); } }, "✕"))));
+  sk.append(el("button", { class: "small", style: "margin-top:8px", onclick: () => { r.skills.push({ category: "", items: "" }); renderEditor(); } }, "+ Skill group"));
+  root.append(sec("Skills", sk));
+  const exp = el("div", { id: "jobs" });
+  root.append(sec("Professional experience", exp, el("button", { class: "small", onclick: () => { r.experience.push({ id: uid(), title: "", company: "", location: "", start: "", end: "", bullets: [""] }); renderJobs(); } }, "+ Add position")));
+  const ed = el("div");
+  r.education.forEach((e, i) => ed.append(el("div", { class: "grid2", style: "margin-bottom:10px" },
+    field("Degree", e.degree, v => e.degree = v), field("School", e.school, v => e.school = v),
+    field("Date", e.date, v => e.date = v), field("Details", e.details, v => e.details = v))));
+  root.append(sec("Education", ed));
+  root.append(sec("Certifications (one per line)", field("", r.certifications.join("\n"), v => r.certifications = v.split("\n").filter(x => x.trim()), 3)));
+  root.append(sec("Additional information (one per line)", field("", r.extra.join("\n"), v => r.extra = v.split("\n").filter(x => x.trim()), 3)));
+  renderJobs();
+}
+function sec(title, ...kids) { return el("div", { class: "sec" }, el("h3", {}, title), ...kids); }
+function renderJobs() {
+  const box = $("jobs"); if (!box) return; box.textContent = "";
+  const r = S.resume;
+  r.experience.forEach((j, ji) => {
+    const card = el("div", { class: "job" });
+    card.append(el("div", { class: "grid2" },
+      field("Title", j.title, v => j.title = v), field("Company", j.company, v => j.company = v),
+      field("Start", j.start, v => j.start = v), field("End", j.end, v => j.end = v)));
+    const bl = el("div");
+    j.bullets.forEach((b, bi) => {
+      const ta = el("textarea", { value: b, rows: 2 });
+      ta.addEventListener("input", () => j.bullets[bi] = ta.value);
+      bl.append(el("div", { class: "bul" }, el("span", { style: "padding-top:8px" }, "•"), ta,
+        el("button", { class: "small ghost", title: "Remove bullet", onclick: () => { j.bullets.splice(bi, 1); renderJobs(); } }, "✕")));
+    });
+    card.append(bl);
+    const sg = S.sugg[j.id], busy = S.busy[j.id];
+    const notes = el("textarea", { rows: 3, placeholder: "Optional: tell Claude what you actually did here (tools, team size, scale, outcomes, projects). The more real detail, the better the new bullets.", value: (sg && sg.notes) || "" });
+    const cnt = el("select", { style: "width:auto" }, ...[3, 5, 7].map(n => el("option", { value: n, selected: n === ((sg && sg.count) || 3) }, n + " new bullets")));
+    const rw = el("input", { type: "checkbox", checked: !!(sg && sg.rewrite) });
+    const go = el("button", { class: "primary small", disabled: !!busy || !sample, onclick: () => { S.sugg[j.id] = Object.assign(S.sugg[j.id] || {}, { notes: notes.value, count: +cnt.value, rewrite: rw.checked }); expandJob(j, notes.value, +cnt.value, rw.checked); } },
+      busy ? el("span", { class: "spin" }) : null, busy ? "Expanding…" : "Expand this role");
+    card.append(el("details", { style: "margin-top:10px", open: !!sg || undefined }, el("summary", { style: "cursor:pointer;font-weight:600" }, "Expand experience"),
+      el("div", { style: "margin-top:8px" }, notes, el("div", { class: "row", style: "margin-top:8px" }, cnt, el("label", { class: "hint" }, rw, " also rewrite existing bullets in more detail"), go))));
+    if (sg && (sg.error || sg.bullets.length || sg.rewrites.length || sg.questions.length)) card.append(suggestions(j, sg));
+    card.append(el("div", { class: "row", style: "margin-top:10px" },
+      el("button", { class: "small", onclick: () => { j.bullets.push(""); renderJobs(); } }, "+ Bullet"),
+      el("button", { class: "small ghost", onclick: () => { r.experience.splice(ji, 1); renderJobs(); } }, "Remove position")));
+    box.append(card);
+  });
+}
+function suggestions(j, sg) {
+  const box = el("div", { class: "sug" });
+  if (sg.error) { box.append(el("div", { class: "status err" }, sg.error)); return box; }
+  box.append(el("strong", {}, "Suggested (review for accuracy before adding)"));
+  const mk = (txt, add, label) => el("div", { class: "bul" }, el("div", { class: "grow" }, txt), el("button", { class: "small", onclick: add }, label));
+  sg.bullets.forEach((b, i) => box.append(mk(b, () => { j.bullets.push(b); sg.bullets.splice(i, 1); renderJobs(); }, "Add")));
+  if (sg.bullets.length > 1) box.append(el("button", { class: "small primary", style: "margin-top:8px", onclick: () => { j.bullets.push(...sg.bullets); sg.bullets = []; renderJobs(); } }, "Add all"));
+  sg.rewrites.forEach((w, i) => { if (j.bullets[i] !== undefined && w !== j.bullets[i]) box.append(mk("Replace #" + (i + 1) + ": " + w, () => { j.bullets[i] = w; sg.rewrites[i] = w; renderJobs(); }, "Apply")); });
+  sg.questions.forEach(q => box.append(el("p", { class: "q" }, "❓ " + q)));
+  return box;
+}
+
+/* ---------- boot ---------- */
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => JSON.parse(JSON.stringify(S, (k, v) => k === "busy" ? undefined : v)));
+function start(d) {
+  if (d && d.resume) { Object.assign(S, d, { busy: {} }); $("jd").value = S.jd || ""; $("pasted").value = S.pasted || ""; if (S.fileName) setStatus("fileStatus", S.fileName); renderAll(); }
+  claude.use("sample").then(s => { sample = s; refreshEnhanceBtn(); if (S.resume) renderJobs(); if (!s) setStatus("enhStatus", "Claude is not available in this view.", true); }).catch(() => setStatus("enhStatus", "Claude is not available in this view.", true));
+}
+$("enhance").addEventListener("click", runEnhance);
+if (hot && hot.ready) hot.ready(start); else start({});
+</script>
+</body>
+</html>
